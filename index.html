@@ -141,4 +141,129 @@
     }
 
     .summary-card {
-      background-color: #f8faf
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.8;
+      margin-bottom: 20px;
+    }
+
+    .summary-card span {
+      font-weight: 600;
+      color: #111;
+    }
+
+    .btn-reset {
+      background-color: #eef2f6;
+      color: #444;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover {
+      background-color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 입력 폼 화면 -->
+    <div id="formSection">
+      <div class="header">
+        <span class="badge">온라인 출석부</span>
+        <h1>보수교육 출석 체크</h1>
+        <p>정확한 출석 처리를 위해 아래 정보를 입력해 주세요.</p>
+      </div>
+
+      <form id="attendanceForm">
+        <div class="form-group">
+          <label for="userName">성명 *</label>
+          <input type="text" id="userName" placeholder="홍길동" required />
+        </div>
+
+        <div class="form-group">
+          <label for="organization">소속 (기관/회사명) *</label>
+          <input type="text" id="organization" placeholder="예: OO병원 / OO센터" required />
+        </div>
+
+        <div class="form-group">
+          <label for="phone">연락처 *</label>
+          <input type="tel" id="phone" placeholder="010-1234-5678" required />
+        </div>
+
+        <div class="form-group">
+          <label for="eduDate">교육일자 *</label>
+          <input type="date" id="eduDate" required />
+        </div>
+
+        <button type="submit" class="btn-submit">출석 체크 완료하기</button>
+      </form>
+    </div>
+
+    <!-- 출석 완료 안내 화면 -->
+    <div id="resultSection" class="result-box">
+      <div class="check-icon">✓</div>
+      <h2>출석 체크가 완료되었습니다!</h2>
+      <p>정상적으로 출석 확인이 처리되었습니다.</p>
+
+      <div class="summary-card" id="summaryInfo"></div>
+
+      <button type="button" class="btn-reset" onclick="resetForm()">처음으로 돌아가기</button>
+    </div>
+  </div>
+
+  <script>
+    // 접속 시 오늘 날짜를 교육일자에 자동으로 채워줍니다.
+    const dateInput = document.getElementById("eduDate");
+    const today = new Date();
+    const offset = today.getTimezoneOffset() * 60000;
+    const localISOTime = new Date(today - offset).toISOString().split("T")[0];
+    dateInput.value = localISOTime;
+
+    // 폼 제출 처리
+    const form = document.getElementById("attendanceForm");
+    const formSection = document.getElementById("formSection");
+    const resultSection = document.getElementById("resultSection");
+    const summaryInfo = document.getElementById("summaryInfo");
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const name = document.getElementById("userName").value.trim();
+      const org = document.getElementById("organization").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const eduDate = document.getElementById("eduDate").value;
+      const nowTime = new Date().toLocaleTimeString("ko-KR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+
+      summaryInfo.innerHTML = `
+        <div>• <span>성명:</span> ${name}</div>
+        <div>• <span>소속:</span> ${org}</div>
+        <div>• <span>연락처:</span> ${phone}</div>
+        <div>• <span>교육일자:</span> ${eduDate}</div>
+        <div>• <span>제출시각:</span> ${nowTime}</div>
+      `;
+
+      formSection.style.display = "none";
+      resultSection.style.display = "block";
+    });
+
+    function resetForm() {
+      form.reset();
+      dateInput.value = localISOTime;
+      resultSection.style.display = "none";
+      formSection.style.display = "block";
+    }
+  </script>
+</body>
+</html>
