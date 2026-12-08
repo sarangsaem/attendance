@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>보수교육 출석 체크</title>
+  <title>보수교육 출석 및 좌석 선택</title>
   <style>
     * {
       box-sizing: border-box;
@@ -15,25 +15,23 @@
     body {
       background-color: #f3f5f8;
       color: #222;
+      padding: 24px 16px;
       display: flex;
       justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
     }
 
     .container {
-      background: #ffffff;
       width: 100%;
-      max-width: 440px;
+      max-width: 680px;
+      background: #ffffff;
       border-radius: 16px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-      padding: 32px 24px;
+      padding: 28px 22px;
     }
 
     .header {
       text-align: center;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
 
     .badge {
@@ -59,8 +57,11 @@
       color: #666;
     }
 
-    .form-group {
-      margin-bottom: 18px;
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
     }
 
     label {
@@ -68,19 +69,15 @@
       font-size: 14px;
       font-weight: 600;
       color: #333;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
-    input[type="text"],
-    input[type="tel"],
-    input[type="date"] {
+    input {
       width: 100%;
-      padding: 12px 14px;
+      padding: 11px 13px;
       border: 1px solid #d5dbe3;
       border-radius: 10px;
-      font-size: 15px;
-      color: #222;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      font-size: 14px;
     }
 
     input:focus {
@@ -89,10 +86,93 @@
       box-shadow: 0 0 0 3px rgba(26, 109, 255, 0.15);
     }
 
+    .stage {
+      background: #1e293b;
+      color: #fff;
+      text-align: center;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 16px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .box {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .box.available {
+      background: #eef2f6;
+      border: 1px solid #cbd5e1;
+    }
+
+    .box.selected {
+      background: #1a6dff;
+    }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .seat-btn {
+      padding: 10px 4px;
+      border: 1px solid #cbd5e1;
+      background: #eef2f6;
+      color: #222;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seat-btn:hover {
+      border-color: #1a6dff;
+    }
+
+    .seat-btn.selected {
+      background: #1a6dff;
+      color: #fff;
+      border-color: #1a6dff;
+    }
+
+    .selected-display {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
     .btn-submit {
       width: 100%;
       padding: 14px;
-      margin-top: 10px;
       background-color: #1a6dff;
       color: #fff;
       font-size: 16px;
@@ -100,44 +180,16 @@
       border: none;
       border-radius: 10px;
       cursor: pointer;
-      transition: background-color 0.2s;
     }
 
     .btn-submit:hover {
       background-color: #1458d6;
     }
 
-    /* 제출 완료 화면 스타일 */
     .result-box {
       display: none;
       text-align: center;
       padding: 16px 0;
-    }
-
-    .check-icon {
-      width: 60px;
-      height: 60px;
-      background-color: #e6f7ed;
-      color: #16a34a;
-      border-radius: 50%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-size: 30px;
-      font-weight: bold;
-      margin: 0 auto 18px;
-    }
-
-    .result-box h2 {
-      font-size: 20px;
-      margin-bottom: 8px;
-      color: #111;
-    }
-
-    .result-box p {
-      font-size: 14px;
-      color: #666;
-      margin-bottom: 20px;
     }
 
     .summary-card {
@@ -147,18 +199,13 @@
       padding: 16px;
       text-align: left;
       font-size: 14px;
-      line-height: 1.8;
-      margin-bottom: 20px;
-    }
-
-    .summary-card span {
-      font-weight: 600;
-      color: #111;
+      line-height: 1.9;
+      margin: 18px 0;
     }
 
     .btn-reset {
       background-color: #eef2f6;
-      color: #444;
+      color: #333;
       border: none;
       padding: 10px 18px;
       border-radius: 8px;
@@ -166,103 +213,105 @@
       font-weight: 600;
       cursor: pointer;
     }
-
-    .btn-reset:hover {
-      background-color: #e2e8f0;
-    }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- 입력 폼 화면 -->
     <div id="formSection">
       <div class="header">
-        <span class="badge">온라인 출석부</span>
-        <h1>보수교육 출석 체크</h1>
-        <p>정확한 출석 처리를 위해 아래 정보를 입력해 주세요.</p>
+        <span class="badge">보수교육 좌석 출석부</span>
+        <h1>이름 입력 및 좌석 선택</h1>
+        <p>정보를 입력한 뒤 앉으실 좌석을 선택하고 출석을 완료해 주세요.</p>
       </div>
 
       <form id="attendanceForm">
-        <div class="form-group">
-          <label for="userName">성명 *</label>
-          <input type="text" id="userName" placeholder="홍길동" required />
+        <div class="form-grid">
+          <div>
+            <label for="userName">성명 *</label>
+            <input type="text" id="userName" placeholder="홍길동" required />
+          </div>
+          <div>
+            <label for="organization">소속 *</label>
+            <input type="text" id="organization" placeholder="예: OO병원" required />
+          </div>
         </div>
 
-        <div class="form-group">
-          <label for="organization">소속 (기관/회사명) *</label>
-          <input type="text" id="organization" placeholder="예: OO병원 / OO센터" required />
+        <div class="stage">강 단 / 스 크 린</div>
+
+        <div class="legend">
+          <span><i class="box available"></i> 선택 가능</span>
+          <span><i class="box selected"></i> 내 선택 좌석</span>
         </div>
 
-        <div class="form-group">
-          <label for="phone">연락처 *</label>
-          <input type="tel" id="phone" placeholder="010-1234-5678" required />
-        </div>
+        <div class="seats-grid" id="seatsGrid"></div>
 
-        <div class="form-group">
-          <label for="eduDate">교육일자 *</label>
-          <input type="date" id="eduDate" required />
-        </div>
+        <div class="selected-display" id="selectedSeatText">선택한 좌석: 없음</div>
 
-        <button type="submit" class="btn-submit">출석 체크 완료하기</button>
+        <button type="submit" class="btn-submit">이 좌석으로 출석 완료</button>
       </form>
     </div>
 
-    <!-- 출석 완료 안내 화면 -->
     <div id="resultSection" class="result-box">
-      <div class="check-icon">✓</div>
-      <h2>출석 체크가 완료되었습니다!</h2>
-      <p>정상적으로 출석 확인이 처리되었습니다.</p>
-
+      <h2>출석 및 좌석 선택 완료!</h2>
       <div class="summary-card" id="summaryInfo"></div>
-
-      <button type="button" class="btn-reset" onclick="resetForm()">처음으로 돌아가기</button>
+      <button type="button" class="btn-reset" onclick="resetAll()">다시 선택하기</button>
     </div>
   </div>
 
   <script>
-    // 접속 시 오늘 날짜를 교육일자에 자동으로 채워줍니다.
-    const dateInput = document.getElementById("eduDate");
-    const today = new Date();
-    const offset = today.getTimezoneOffset() * 60000;
-    const localISOTime = new Date(today - offset).toISOString().split("T")[0];
-    dateInput.value = localISOTime;
+    const rows = ["A", "B", "C", "D", "E"];
+    const cols = 6;
+    let selectedSeat = "";
 
-    // 폼 제출 처리
-    const form = document.getElementById("attendanceForm");
-    const formSection = document.getElementById("formSection");
-    const resultSection = document.getElementById("resultSection");
-    const summaryInfo = document.getElementById("summaryInfo");
+    const seatsGrid = document.getElementById("seatsGrid");
+    const selectedSeatText = document.getElementById("selectedSeatText");
 
-    form.addEventListener("submit", function (e) {
+    rows.forEach((row) => {
+      for (let c = 1; c <= cols; c++) {
+        const seatCode = `${row}${c}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "seat-btn";
+        btn.textContent = seatCode;
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".seat-btn").forEach((el) => el.classList.remove("selected"));
+          btn.classList.add("selected");
+          selectedSeat = seatCode;
+          selectedSeatText.textContent = `선택한 좌석: ${selectedSeat}`;
+        });
+        seatsGrid.appendChild(btn);
+      }
+    });
+
+    document.getElementById("attendanceForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!selectedSeat) {
+        alert("좌석을 먼저 선택해 주세요.");
+        return;
+      }
 
       const name = document.getElementById("userName").value.trim();
       const org = document.getElementById("organization").value.trim();
-      const phone = document.getElementById("phone").value.trim();
-      const eduDate = document.getElementById("eduDate").value;
-      const nowTime = new Date().toLocaleTimeString("ko-KR", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      });
+      const nowTime = new Date().toLocaleTimeString("ko-KR");
 
-      summaryInfo.innerHTML = `
-        <div>• <span>성명:</span> ${name}</div>
-        <div>• <span>소속:</span> ${org}</div>
-        <div>• <span>연락처:</span> ${phone}</div>
-        <div>• <span>교육일자:</span> ${eduDate}</div>
-        <div>• <span>제출시각:</span> ${nowTime}</div>
+      document.getElementById("summaryInfo").innerHTML = `
+        <div>• <strong>성명:</strong> ${name}</div>
+        <div>• <strong>소속:</strong> ${org}</div>
+        <div>• <strong>선택 좌석:</strong> ${selectedSeat}</div>
+        <div>• <strong>출석 시각:</strong> ${nowTime}</div>
       `;
 
-      formSection.style.display = "none";
-      resultSection.style.display = "block";
+      document.getElementById("formSection").style.display = "none";
+      document.getElementById("resultSection").style.display = "block";
     });
 
-    function resetForm() {
-      form.reset();
-      dateInput.value = localISOTime;
-      resultSection.style.display = "none";
-      formSection.style.display = "block";
+    function resetAll() {
+      document.getElementById("attendanceForm").reset();
+      selectedSeat = "";
+      selectedSeatText.textContent = "선택한 좌석: 없음";
+      document.querySelectorAll(".seat-btn").forEach((el) => el.classList.remove("selected"));
+      document.getElementById("resultSection").style.display = "none";
+      document.getElementById("formSection").style.display = "block";
     }
   </script>
 </body>
