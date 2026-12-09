@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>보수교육 실시간 출석 및 좌석 현황</title>
+  <title>장애인활동지원사교육 실시간 출석 및 좌석 현황</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background: #f1f5f9; color: #1e293b; padding: 12px 8px 96px; display: flex; justify-content: center; }
@@ -28,7 +28,7 @@
     .qr-panel { display: none; margin-top: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; text-align: center; }
     .qr-panel img { margin: 10px auto; display: block; width: 160px; height: 160px; }
 
-    /* 입력 폼 (세로 1열 스택으로 깔끔하게 배치) */
+    /* 입력 폼 */
     .form-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; padding: 0 4px; }
     @media (min-width: 768px) {
       .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -46,7 +46,7 @@
     .box.picked { background: #2563eb; }
     .box.taken { background: #cbd5e1; }
 
-    /* 강의실 좌석 배치도 (모바일에서도 좌·중·우 3열 구조 유지) */
+    /* 강의실 좌석 배치도 */
     .hall-layout {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -148,8 +148,8 @@
   <div class="container">
     <div class="top-center">
       <div class="badge-row">
-        <span class="today-badge" id="modeBadge">보수교육 출석부</span>
-        <span class="session-badge" id="sessionBadge">수업 구분 확인 중...</span>
+        <span class="today-badge" id="modeBadge">장애인활동지원사교육</span>
+        <span class="session-badge" id="sessionBadge">오전수업</span>
       </div>
       <div class="today-date" id="todayDateDisplay"></div>
       <div class="time-guide">오전수업 08:00~13:00 · 오후수업 13:30~18:00</div>
@@ -253,10 +253,9 @@
     }
 
     function updateSessionBadge() {
-      const info = detectTimeSession(new Date());
       const badge = document.getElementById("sessionBadge");
-      badge.className = info.badgeClass;
-      badge.textContent = `${info.label} (${getSessionKoreanName(currentSession)})`;
+      badge.className = currentSession === "PM" ? "session-badge pm" : "session-badge";
+      badge.textContent = getSessionKoreanName(currentSession);
 
       document.getElementById("btnSessionAM").classList.toggle("active", currentSession === "AM");
       document.getElementById("btnSessionPM").classList.toggle("active", currentSession === "PM");
@@ -282,7 +281,7 @@
       document.getElementById("userInputFields").style.display = isAdminMode ? "none" : "flex";
       document.getElementById("submitSection").style.display = isAdminMode ? "none" : "block";
       document.getElementById("clearSessionBtn").style.display = isAdminMode ? "inline-block" : "none";
-      document.getElementById("modeBadge").textContent = isAdminMode ? "메인 컴퓨터 현황판" : "보수교육 출석부";
+      document.getElementById("modeBadge").textContent = isAdminMode ? "장애인활동지원사교육 현황판" : "장애인활동지원사교육";
       document.getElementById("adminSwitchBtn").textContent = isAdminMode ? "신청 화면 전환" : "현황판 모드";
     }
 
