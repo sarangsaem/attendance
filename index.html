@@ -98,7 +98,7 @@
       .chair-btn.occupied .occupant-name { font-size: 12px; }
     }
 
-    /* 출석 명단 테이블 영역 (현황판 모드 전용) */
+    /* 출석 명단 테이블 영역 (관리자 전용) */
     .roster-panel { display: none; margin-top: 8px; }
     .roster-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
     .roster-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -165,14 +165,14 @@
       <div class="today-date" id="todayDateDisplay"></div>
       <div class="count-info" id="seatCountInfo">실시간 좌석 현황 불러오는 중...</div>
 
-      <div class="btn-row">
+      <!-- 관리자(?admin=1) 전용 버튼 모음: 일반 신청자/QR 접속자에게는 숨김 -->
+      <div class="btn-row" id="adminBtnRow" style="display:none;">
         <button type="button" class="small-btn" onclick="openQr('AM')">오전 QR</button>
         <button type="button" class="small-btn" onclick="openQr('PM')">오후 QR</button>
         <button type="button" class="small-btn" onclick="switchSession('AM')" id="btnSessionAM">오전 좌석</button>
         <button type="button" class="small-btn" onclick="switchSession('PM')" id="btnSessionPM">오후 좌석</button>
-        <button type="button" class="small-btn" onclick="toggleAdminView()" id="adminSwitchBtn">현황판 모드</button>
-        <button type="button" class="small-btn green" id="rosterToggleBtn" style="display:none;" onclick="toggleRosterView()">출석 명단 보기</button>
-        <button type="button" class="small-btn danger" id="clearSessionBtn" style="display:none;" onclick="clearCurrentSessionSeats()">좌석 초기화</button>
+        <button type="button" class="small-btn green" id="rosterToggleBtn" onclick="toggleRosterView()">출석 명단 보기</button>
+        <button type="button" class="small-btn danger" id="clearSessionBtn" onclick="clearCurrentSessionSeats()">좌석 초기화</button>
       </div>
 
       <div class="qr-panel" id="qrPanel">
@@ -213,7 +213,7 @@
         </form>
       </div>
 
-      <!-- 로그인 없이 링크로 볼 수 있는 출석 명단표 -->
+      <!-- 관리자 전용 출석 명단표 -->
       <div class="roster-panel" id="rosterPanel">
         <div class="roster-toolbar">
           <div class="roster-filters">
@@ -282,8 +282,8 @@
 
     const paramSession = (params.get("session") || "").toUpperCase();
     let currentSession = (paramSession === "AM" || paramSession === "PM") ? paramSession : detectTimeSession(now);
-    let isAdminMode = params.get("admin") === "1";
-    let isRosterOpen = params.get("roster") === "1";
+    const isAdminMode = params.get("admin") === "1";
+    let isRosterOpen = isAdminMode && (params.get("roster") === "1");
     let selectedSeatId = "";
     let occupiedMap = {};
     let currentRosterRows = [];
@@ -306,8 +306,10 @@
       badge.className = currentSession === "PM" ? "session-badge pm" : "session-badge";
       badge.textContent = getSessionKoreanName(currentSession);
 
-      document.getElementById("btnSessionAM").classList.toggle("active", currentSession === "AM");
-      document.getElementById("btnSessionPM").classList.toggle("active", currentSession === "PM");
+      if (isAdminMode) {
+        document.getElementById("btnSessionAM").classList.toggle("active", currentSession === "AM");
+        document.getElementById("btnSessionPM").classList.toggle("active", currentSession === "PM");
+      }
       document.getElementById("submitBtn").textContent = "출석 완료";
     }
 
@@ -327,37 +329,30 @@
     }
 
     function applyModeUI() {
-      if (!isAdminMode) {
-        isRosterOpen = false;
-      }
+      document.getElementById("adminBtnRow").style.display = isAdminMode ? "flex" : "none";
       document.getElementById("userInputFields").style.display = isAdminMode ? "none" : "flex";
       document.getElementById("submitSection").style.display = (!isAdminMode && !isRosterOpen) ? "block" : "none";
-      document.getElementById("rosterToggleBtn").style.display = isAdminMode ? "inline-block" : "none";
-      document.getElementById("rosterToggleBtn").textContent = isRosterOpen ? "좌석 배치도 보기" : "출석 명단 보기";
-      document.getElementById("clearSessionBtn").style.display = (isAdminMode && !isRosterOpen) ? "inline-block" : "none";
+      if (isAdminMode) {
+        document.getElementById("rosterToggleBtn").textContent = isRosterOpen ? "좌석 배치도 보기" : "출석 명단 보기";
+        document.getElementById("clearSessionBtn").style.display = isRosterOpen ? "none" : "inline-block";
+      }
       document.getElementById("seatBoardArea").style.display = isRosterOpen ? "none" : "block";
       document.getElementById("rosterPanel").style.display = isRosterOpen ? "block" : "none";
       document.getElementById("modeBadge").textContent = isAdminMode ? "장애인활동지원사교육 현황판" : "장애인활동지원사교육";
-      document.getElementById("adminSwitchBtn").textContent = isAdminMode ? "신청 화면 전환" : "현황판 모드";
 
       if (isRosterOpen) {
         loadRoster();
       }
     }
 
-    function toggleAdminView() {
-      isAdminMode = !isAdminMode;
-      applyModeUI();
-      renderAllSeats();
-    }
-
     function toggleRosterView() {
-      if (!isAdminMode) isAdminMode = true;
+      if (!isAdminMode) return;
       isRosterOpen = !isRosterOpen;
       applyModeUI();
     }
 
     function openQr(sessionCode) {
+      if (!isAdminMode) return;
       const panel = document.getElementById("qrPanel");
       const currentShown = panel.dataset.activeSession;
       if (panel.style.display === "block" && currentShown === sessionCode) {
@@ -454,6 +449,7 @@
     }
 
     async function loadRoster() {
+      if (!isAdminMode) return;
       const dateVal = document.getElementById("rosterDateInput").value || todayStr;
       const sessionFilter = document.getElementById("rosterSessionSelect").value;
       const tbody = document.getElementById("rosterTableBody");
@@ -516,6 +512,7 @@
     }
 
     function downloadRosterCsv() {
+      if (!isAdminMode) return;
       const dateVal = document.getElementById("rosterDateInput").value || todayStr;
       const sessionFilter = document.getElementById("rosterSessionSelect").value;
       const headers = ["연번", "날짜", "수업", "좌석", "이름", "생년월일", "핸드폰 번호", "출석 시각"];
@@ -547,12 +544,14 @@
     }
 
     async function cancelSeat(seatId) {
+      if (!isAdminMode) return;
       const bucket = getStorageBucketKey();
       await fetch(`${FIREBASE_DB_URL}/seats/${bucket}/${seatId}.json`, { method: "DELETE" });
       await syncSeats();
     }
 
     async function clearCurrentSessionSeats() {
+      if (!isAdminMode) return;
       const sessionName = getSessionKoreanName(currentSession);
       if (!confirm(`오늘 ${sessionName} 좌석 기록을 모두 초기화할까요?`)) return;
       const bucket = getStorageBucketKey();
