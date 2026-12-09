@@ -4,518 +4,154 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>보수교육 출석 및 좌석 선택</title>
-  <!-- QR코드 생성용 라이브러리 -->
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    }
-
-    body {
-      background-color: #f1f5f9;
-      color: #1e293b;
-      padding: 20px 12px 48px;
-      display: flex;
-      justify-content: center;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1080px;
-      background: #ffffff;
-      border-radius: 18px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
-      padding: 24px 18px;
-    }
-
-    /* 상단 중앙 오늘 날짜 */
-    .top-center {
-      text-align: center;
-      margin-bottom: 22px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid #e2e8f0;
-    }
-
-    .today-badge {
-      display: inline-block;
-      background: #e0ecff;
-      color: #1d4ed8;
-      font-weight: 700;
-      font-size: 13px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-    }
-
-    .today-date {
-      font-size: 26px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .mode-switch-bar {
-      margin-top: 12px;
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .small-btn {
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .small-btn:hover {
-      background: #e2e8f0;
-    }
-
-    /* 입력 폼 */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: #334155;
-    }
-
-    input {
-      width: 100%;
-      padding: 11px 13px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 14px;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-    }
-
-    /* 스크린 */
-    .screen {
-      background: #0f172a;
-      color: #ffffff;
-      text-align: center;
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 4px;
-      margin-bottom: 14px;
-    }
-
-    .legend {
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      font-size: 13px;
-      color: #475569;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    .legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .box {
-      width: 14px;
-      height: 14px;
-      border-radius: 4px;
-      display: inline-block;
-    }
-
-    .box.avail {
-      background: #f1f5f9;
-      border: 1px solid #94a3b8;
-    }
-
-    .box.picked {
-      background: #2563eb;
-    }
-
-    /* 좌석 3개 구역 (스크린 기준 왼쪽 / 중간 / 오른쪽) */
-    .hall-layout {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      align-items: start;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 20px;
-    }
-
-    @media (max-width: 860px) {
-      .hall-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .zone-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 12px;
-    }
-
-    .desk-row {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 8px;
-      margin-bottom: 8px;
-    }
-
-    .desk-row:last-child {
-      margin-bottom: 0;
-    }
-
-    .desk-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #64748b;
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .chairs-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .chair-btn {
-      padding: 8px 4px;
-      border: 1px solid #94a3b8;
-      background: #f1f5f9;
-      color: #0f172a;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .chair-btn:hover {
-      border-color: #2563eb;
-      background: #eff6ff;
-    }
-
-    .chair-btn.selected {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
-    }
-
-    .selected-box {
-      text-align: center;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e3a8a;
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 14px;
-    }
-
-    .submit-btn {
-      width: 100%;
-      padding: 15px;
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .submit-btn:hover {
-      background: #1d4ed8;
-    }
-
-    /* 완료 화면 */
-    .complete-box {
-      display: none;
-      text-align: center;
-      padding: 24px 12px;
-    }
-
-    .complete-card {
-      max-width: 440px;
-      margin: 18px auto 22px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 14px;
-      padding: 18px;
-      text-align: left;
-      line-height: 1.9;
-      font-size: 14px;
-    }
-
-    /* 일일 QR 생성기 영역 */
-    .qr-panel {
-      display: none;
-      margin-top: 18px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 14px;
-      padding: 18px;
-      text-align: center;
-    }
-
-    #qrcodeBox {
-      display: flex;
-      justify-content: center;
-      margin: 14px auto;
-    }
-
-    .qr-url {
-      font-size: 12px;
-      color: #475569;
-      word-break: break-all;
-      margin-top: 8px;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+    body { background: #f1f5f9; color: #1e293b; padding: 20px 12px 48px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 1080px; background: #fff; border-radius: 18px; box-shadow: 0 10px 28px rgba(15,23,42,0.08); padding: 24px 18px; }
+    .top-center { text-align: center; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; }
+    .today-badge { display: inline-block; background: #e0ecff; color: #1d4ed8; font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 999px; margin-bottom: 8px; }
+    .today-date { font-size: 26px; font-weight: 800; color: #0f172a; }
+    .small-btn { margin-top: 12px; font-size: 12px; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; font-weight: 600; }
+    .qr-panel { display: none; margin-top: 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; text-align: center; }
+    .qr-panel img { margin: 12px auto; display: block; width: 180px; height: 180px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    input { width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; }
+    .screen { background: #0f172a; color: #fff; text-align: center; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; letter-spacing: 4px; margin-bottom: 14px; }
+    .legend { display: flex; justify-content: center; gap: 20px; font-size: 13px; color: #475569; margin-bottom: 16px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .box { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+    .box.avail { background: #f1f5f9; border: 1px solid #94a3b8; }
+    .box.picked { background: #2563eb; }
+    .hall-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 860px) { .hall-layout { grid-template-columns: 1fr; } }
+    .zone-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+    .desk-row { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+    .desk-row:last-child { margin-bottom: 0; }
+    .desk-label { font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .chairs-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .chair-btn { padding: 8px 4px; border: 1px solid #94a3b8; background: #f1f5f9; color: #0f172a; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .chair-btn.selected { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .selected-box { text-align: center; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+    .submit-btn { width: 100%; padding: 15px; background: #2563eb; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
+    .complete-box { display: none; text-align: center; padding: 24px 12px; }
+    .complete-card { max-width: 440px; margin: 18px auto 22px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 18px; text-align: left; line-height: 1.9; font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- 상단 중앙 오늘 날짜 -->
     <div class="top-center">
       <div class="today-badge">보수교육 출석부</div>
-      <div class="today-date" id="todayDateDisplay">날짜 불러오는 중...</div>
-
-      <div class="mode-switch-bar">
-        <button type="button" class="small-btn" onclick="toggleQrPanel()">오늘의 QR코드 보기/생성</button>
-      </div>
-
-      <!-- 매일 새 QR코드 생성 영역 -->
+      <div class="today-date" id="todayDateDisplay"></div>
+      <button type="button" class="small-btn" onclick="toggleQr()">오늘의 QR코드 보기/생성</button>
       <div class="qr-panel" id="qrPanel">
         <strong>오늘 날짜 전용 출석 QR코드</strong>
-        <p style="font-size: 13px; color: #64748b; margin-top: 4px;">
-          매일 아침 이 버튼을 눌러 생성된 QR을 띄워주세요. 날짜/코드가 바뀌면 이전 QR은 만료됩니다.
-        </p>
-        <div id="qrcodeBox"></div>
-        <div class="qr-url" id="qrUrlText"></div>
+        <img id="qrImg" alt="오늘의 QR코드" />
+        <div id="qrUrlText" style="font-size:12px; color:#475569; word-break:break-all;"></div>
       </div>
     </div>
 
-    <!-- 출석 입력 및 좌석 선택 -->
     <div id="formArea">
       <form id="attendanceForm">
         <div class="form-grid">
-          <div>
-            <label for="userName">이름 *</label>
-            <input type="text" id="userName" placeholder="홍길동" required />
-          </div>
-          <div>
-            <label for="birthDate">생년월일 *</label>
-            <input type="text" id="birthDate" placeholder="예: 19900101 또는 900101" required />
-          </div>
-          <div>
-            <label for="phone">핸드폰 번호 *</label>
-            <input type="tel" id="phone" placeholder="010-1234-5678" required />
-          </div>
+          <div><label for="userName">이름 *</label><input type="text" id="userName" placeholder="홍길동" required /></div>
+          <div><label for="birthDate">생년월일 *</label><input type="text" id="birthDate" placeholder="예: 19900101" required /></div>
+          <div><label for="phone">핸드폰 번호 *</label><input type="tel" id="phone" placeholder="010-1234-5678" required /></div>
         </div>
 
         <div class="screen">스 크 린 (강 단 방 향)</div>
-
         <div class="legend">
           <span><i class="box avail"></i> 선택 가능</span>
           <span><i class="box picked"></i> 내 선택 좌석</span>
         </div>
 
-        <!-- 스크린 기준 왼쪽(7책상), 중간(8책상), 오른쪽(8책상) -->
         <div class="hall-layout">
-          <div class="zone-card">
-            <div id="leftZone"></div>
-          </div>
-
-          <div class="zone-card">
-            <div id="centerZone"></div>
-          </div>
-
-          <div class="zone-card">
-            <div id="rightZone"></div>
-          </div>
+          <div class="zone-card"><div id="leftZone"></div></div>
+          <div class="zone-card"><div id="centerZone"></div></div>
+          <div class="zone-card"><div id="rightZone"></div></div>
         </div>
 
         <div class="selected-box" id="selectedSeatLabel">선택한 좌석: 없음</div>
-
-        <button type="submit" class="submit-btn" id="submitBtn">출석 완료</button>
+        <button type="submit" class="submit-btn">출석 완료</button>
       </form>
     </div>
 
-    <!-- 출석 완료 화면 -->
     <div class="complete-box" id="completeArea">
-      <h2 style="color: #15803d; font-size: 22px;">출석 완료되었습니다!</h2>
-      <p style="color: #64748b; font-size: 14px; margin-top: 6px;">
-        오늘 보수교육 출석 및 좌석 선택이 정상 처리되었습니다.
-      </p>
+      <h2 style="color:#15803d; font-size:22px;">출석 완료되었습니다!</h2>
       <div class="complete-card" id="completeSummary"></div>
-      <button type="button" class="small-btn" style="padding: 10px 18px; font-size: 14px;" onclick="resetPage()">
-        다시 입력하기
-      </button>
+      <button type="button" class="small-btn" style="padding:10px 18px; font-size:14px;" onclick="resetPage()">다시 입력하기</button>
     </div>
   </div>
 
   <script>
     let selectedSeat = "";
+    const now = new Date();
+    document.getElementById("todayDateDisplay").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
 
-    function getLocalDateStr(dateObj = new Date()) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    // 매일 달라지는 일일 토큰 생성
-    function getTodayToken(dateStr) {
-      let hash = 0;
-      const seed = `${dateStr}-EDU-ATTENDANCE-DAILY`;
-      for (let i = 0; i < seed.length; i++) {
-        hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-      }
-      return hash.toString(36).toUpperCase().slice(0, 6);
-    }
-
-    function updateTodayDate() {
-      const now = new Date();
-      const formattedDate = now.toLocaleDateString("ko-KR", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        weekday: "long",
-      });
-      document.getElementById("todayDateDisplay").textContent = formattedDate;
-    }
-
-    function toggleQrPanel() {
+    function toggleQr() {
       const panel = document.getElementById("qrPanel");
-      const willShow = panel.style.display !== "block";
-      panel.style.display = willShow ? "block" : "none";
-      if (willShow) {
-        renderTodayQr();
+      const show = panel.style.display !== "block";
+      panel.style.display = show ? "block" : "none";
+      if (show) {
+        const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, "0"), d = String(now.getDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${d}`;
+        const url = `${location.origin}${location.pathname}?date=${dateStr}`;
+        document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+        document.getElementById("qrUrlText").textContent = url;
       }
     }
 
-    function renderTodayQr() {
-      const todayStr = getLocalDateStr();
-      const token = getTodayToken(todayStr);
-      const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      const dailyUrl = `${baseUrl}?date=${todayStr}&key=${token}`;
-
-      const box = document.getElementById("qrcodeBox");
-      box.innerHTML = "";
-      new QRCode(box, {
-        text: dailyUrl,
-        width: 180,
-        height: 180,
-      });
-
-      document.getElementById("qrUrlText").textContent = `오늘 전용 링크: ${dailyUrl}`;
-    }
-
-    // 책상 및 의자 렌더링 (왼쪽 7개, 중간 8개, 오른쪽 8개 / 책상당 의자 3개)
-    function renderZone(containerId, zonePrefix, deskCount) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = "";
-
-      for (let d = 1; d <= deskCount; d++) {
-        const deskDiv = document.createElement("div");
-        deskDiv.className = "desk-row";
-
-        const labelDiv = document.createElement("div");
-        labelDiv.className = "desk-label";
-        labelDiv.innerHTML = `<span>책상 ${d}</span><span>의자 3석</span>`;
-        deskDiv.appendChild(labelDiv);
-
-        const chairsDiv = document.createElement("div");
-        chairsDiv.className = "chairs-row";
-
+    function renderZone(id, prefix, count) {
+      const el = document.getElementById(id);
+      for (let d = 1; d <= count; d++) {
+        const row = document.createElement("div");
+        row.className = "desk-row";
+        row.innerHTML = `<div class="desk-label"><span>책상 ${d}</span><span>의자 3석</span></div>`;
+        const chairs = document.createElement("div");
+        chairs.className = "chairs-row";
         for (let c = 1; c <= 3; c++) {
-          const seatCode = `${zonePrefix}-책상${d}-${c}번`;
+          const code = `${prefix}-책상${d}-${c}번`;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "chair-btn";
           btn.textContent = `${d}-${c}석`;
-
-          btn.addEventListener("click", () => {
-            document.querySelectorAll(".chair-btn").forEach((el) => el.classList.remove("selected"));
+          btn.onclick = () => {
+            document.querySelectorAll(".chair-btn").forEach(b => b.classList.remove("selected"));
             btn.classList.add("selected");
-            selectedSeat = seatCode;
+            selectedSeat = code;
             document.getElementById("selectedSeatLabel").textContent = `선택한 좌석: ${selectedSeat}`;
-          });
-
-          chairsDiv.appendChild(btn);
+          };
+          chairs.appendChild(btn);
         }
-
-        deskDiv.appendChild(chairsDiv);
-        container.appendChild(deskDiv);
+        row.appendChild(chairs);
+        el.appendChild(row);
       }
     }
 
     renderZone("leftZone", "좌측", 7);
     renderZone("centerZone", "중간", 8);
     renderZone("rightZone", "우측", 8);
-    updateTodayDate();
 
-    // 출석 제출 처리
-    document.getElementById("attendanceForm").addEventListener("submit", (e) => {
+    document.getElementById("attendanceForm").onsubmit = (e) => {
       e.preventDefault();
-
-      if (!selectedSeat) {
-        alert("좌석을 먼저 선택해 주세요.");
-        return;
-      }
-
-      const now = new Date();
-      const name = document.getElementById("userName").value.trim();
-      const birth = document.getElementById("birthDate").value.trim();
-      const phone = document.getElementById("phone").value.trim();
-      const todayLabel = now.toLocaleDateString("ko-KR");
-      const timeLabel = now.toLocaleTimeString("ko-KR");
-
+      if (!selectedSeat) { alert("좌석을 먼저 선택해 주세요."); return; }
       document.getElementById("completeSummary").innerHTML = `
-        <div>• <strong>날짜:</strong> ${todayLabel}</div>
-        <div>• <strong>이름:</strong> ${name}</div>
-        <div>• <strong>생년월일:</strong> ${birth}</div>
-        <div>• <strong>핸드폰 번호:</strong> ${phone}</div>
+        <div>• <strong>날짜:</strong> ${new Date().toLocaleDateString("ko-KR")}</div>
+        <div>• <strong>이름:</strong> ${document.getElementById("userName").value.trim()}</div>
+        <div>• <strong>생년월일:</strong> ${document.getElementById("birthDate").value.trim()}</div>
+        <div>• <strong>핸드폰 번호:</strong> ${document.getElementById("phone").value.trim()}</div>
         <div>• <strong>선택 좌석:</strong> ${selectedSeat}</div>
-        <div>• <strong>출석 시각:</strong> ${timeLabel}</div>
+        <div>• <strong>출석 시각:</strong> ${new Date().toLocaleTimeString("ko-KR")}</div>
       `;
-
       document.getElementById("formArea").style.display = "none";
       document.getElementById("completeArea").style.display = "block";
-    });
+    };
 
     function resetPage() {
       document.getElementById("attendanceForm").reset();
       selectedSeat = "";
       document.getElementById("selectedSeatLabel").textContent = "선택한 좌석: 없음";
-      document.querySelectorAll(".chair-btn").forEach((el) => el.classList.remove("selected"));
+      document.querySelectorAll(".chair-btn").forEach(b => b.classList.remove("selected"));
       document.getElementById("completeArea").style.display = "none";
       document.getElementById("formArea").style.display = "block";
     }
