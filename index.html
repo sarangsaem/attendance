@@ -346,4 +346,263 @@
 
       <!-- 매일 새 QR코드 생성 영역 -->
       <div class="qr-panel" id="qrPanel">
-        <strong>
+        <strong>오늘 날짜 전용 출석 QR코드</strong>
+        <p style="font-size: 13px; color: #64748b; margin-top: 4px;">
+          매일 아침 이 버튼을 눌러 생성된 QR을 띄워주세요. 날짜/코드가 바뀌면 이전 QR은 만료됩니다.
+        </p>
+        <div id="qrcodeBox"></div>
+        <div class="qr-url" id="qrUrlText"></div>
+      </div>
+    </div>
+
+    <!-- 출석 입력 및 좌석 선택 -->
+    <div id="formArea">
+      <form id="attendanceForm">
+        <div class="form-grid">
+          <div>
+            <label for="userName">이름 *</label>
+            <input type="text" id="userName" placeholder="홍길동" required />
+          </div>
+          <div>
+            <label for="birthDate">생년월일 *</label>
+            <input type="text" id="birthDate" placeholder="예: 19900101 또는 900101" required />
+          </div>
+          <div>
+            <label for="phone">핸드폰 번호 *</label>
+            <input type="tel" id="phone" placeholder="010-1234-5678" required />
+          </div>
+        </div>
+
+        <div class="screen">스 크 린 (강 단 방 향)</div>
+
+        <div class="legend">
+          <span><i class="box avail"></i> 선택 가능</span>
+          <span><i class="box picked"></i> 내 선택 좌석</span>
+        </div>
+
+        <!-- 스크린 기준 왼쪽(7책상), 중간(8책상), 오른쪽(8책상) -->
+        <div class="hall-layout">
+          <div class="zone-card">
+            <div class="zone-title">스크린 기준 왼쪽 (책상 7개 · 21석)</div>
+            <div id="leftZone"></div>
+          </div>
+
+          <div class="zone-card">
+            <div class="zone-title">중간 (책상 8개 · 24석)</div>
+            <div id="centerZone"></div>
+          </div>
+
+          <div class="zone-card">
+            <div class="zone-title">스크린 기준 오른쪽 (책상 8개 · 24석)</div>
+            <div id="rightZone"></div>
+          </div>
+        </div>
+
+        <div class="selected-box" id="selectedSeatLabel">선택한 좌석: 없음</div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">출석 완료</button>
+      </form>
+    </div>
+
+    <!-- 출석 완료 화면 -->
+    <div class="complete-box" id="completeArea">
+      <h2 style="color: #15803d; font-size: 22px;">출석 완료되었습니다!</h2>
+      <p style="color: #64748b; font-size: 14px; margin-top: 6px;">
+        오늘 보수교육 출석 및 좌석 선택이 정상 처리되었습니다.
+      </p>
+      <div class="complete-card" id="completeSummary"></div>
+      <button type="button" class="small-btn" style="padding: 10px 18px; font-size: 14px;" onclick="resetPage()">
+        다시 입력하기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 출석 허용 시간 설정 (08:30 ~ 09:30)
+    const START_MINUTES = 8 * 60 + 30; // 08:30
+    const END_MINUTES = 9 * 60 + 30;   // 09:30
+    let bypassTimeCheck = false;        // 테스트용 시간제한 해제 여부
+    let selectedSeat = "";
+
+    function getLocalDateStr(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // 매일 달라지는 일일 토큰 생성
+    function getTodayToken(dateStr) {
+      let hash = 0;
+      const seed = `${dateStr}-EDU-ATTENDANCE-DAILY`;
+      for (let i = 0; i < seed.length; i++) {
+        hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+      }
+      return hash.toString(36).toUpperCase().slice(0, 6);
+    }
+
+    function updateClockAndStatus() {
+      const now = new Date();
+      const dateStr = getLocalDateStr(now);
+      const formattedDate = now.toLocaleDateString("ko-KR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long",
+      });
+
+      document.getElementById("todayDateDisplay").textContent = formattedDate;
+
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      const isWithinTime = currentMinutes >= START_MINUTES && currentMinutes <= END_MINUTES;
+      const canAttend = bypassTimeCheck || isWithinTime;
+
+      const statusEl = document.getElementById("timeStatusDisplay");
+      const submitBtn = document.getElementById("submitBtn");
+
+      const currentTimeStr = now.toLocaleTimeString("ko-KR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+
+      if (canAttend) {
+        statusEl.className = "time-status time-open";
+        statusEl.textContent = bypassTimeCheck
+          ? `현재 시각 ${currentTimeStr} · [테스트 모드] 출석 가능`
+          : `현재 시각 ${currentTimeStr} · 출석 가능 시간(08:30 ~ 09:30)입니다`;
+        submitBtn.disabled = false;
+      } else {
+        statusEl.className = "time-status time-closed";
+        statusEl.textContent = `현재 시각 ${currentTimeStr} · 출석 가능 시간(08:30 ~ 09:30)이 아닙니다`;
+        submitBtn.disabled = true;
+      }
+    }
+
+    function toggleTimeBypass() {
+      bypassTimeCheck = !bypassTimeCheck;
+      const btn = document.getElementById("bypassBtn");
+      btn.textContent = `시간제한 테스트 해제: ${bypassTimeCheck ? "ON" : "OFF"}`;
+      updateClockAndStatus();
+    }
+
+    function toggleQrPanel() {
+      const panel = document.getElementById("qrPanel");
+      const willShow = panel.style.display !== "block";
+      panel.style.display = willShow ? "block" : "none";
+      if (willShow) {
+        renderTodayQr();
+      }
+    }
+
+    function renderTodayQr() {
+      const todayStr = getLocalDateStr();
+      const token = getTodayToken(todayStr);
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const dailyUrl = `${baseUrl}?date=${todayStr}&key=${token}`;
+
+      const box = document.getElementById("qrcodeBox");
+      box.innerHTML = "";
+      new QRCode(box, {
+        text: dailyUrl,
+        width: 180,
+        height: 180,
+      });
+
+      document.getElementById("qrUrlText").textContent = `오늘 전용 링크: ${dailyUrl}`;
+    }
+
+    // 책상 및 의자 렌더링 (왼쪽 7개, 중간 8개, 오른쪽 8개 / 책상당 의자 3개)
+    function renderZone(containerId, zonePrefix, deskCount) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+
+      for (let d = 1; d <= deskCount; d++) {
+        const deskDiv = document.createElement("div");
+        deskDiv.className = "desk-row";
+
+        const labelDiv = document.createElement("div");
+        labelDiv.className = "desk-label";
+        labelDiv.innerHTML = `<span>책상 ${d}</span><span>의자 3석</span>`;
+        deskDiv.appendChild(labelDiv);
+
+        const chairsDiv = document.createElement("div");
+        chairsDiv.className = "chairs-row";
+
+        for (let c = 1; c <= 3; c++) {
+          const seatCode = `${zonePrefix}-책상${d}-${c}번`;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chair-btn";
+          btn.textContent = `${d}-${c}석`;
+
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".chair-btn").forEach((el) => el.classList.remove("selected"));
+            btn.classList.add("selected");
+            selectedSeat = seatCode;
+            document.getElementById("selectedSeatLabel").textContent = `선택한 좌석: ${selectedSeat}`;
+          });
+
+          chairsDiv.appendChild(btn);
+        }
+
+        deskDiv.appendChild(chairsDiv);
+        container.appendChild(deskDiv);
+      }
+    }
+
+    renderZone("leftZone", "좌측", 7);
+    renderZone("centerZone", "중간", 8);
+    renderZone("rightZone", "우측", 8);
+
+    updateClockAndStatus();
+    setInterval(updateClockAndStatus, 1000);
+
+    // 출석 제출 처리
+    document.getElementById("attendanceForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const now = new Date();
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      const isWithinTime = currentMinutes >= START_MINUTES && currentMinutes <= END_MINUTES;
+
+      if (!bypassTimeCheck && !isWithinTime) {
+        alert("출석 가능 시간(08:30 ~ 09:30)에만 출석할 수 있습니다.");
+        return;
+      }
+
+      if (!selectedSeat) {
+        alert("좌석을 먼저 선택해 주세요.");
+        return;
+      }
+
+      const name = document.getElementById("userName").value.trim();
+      const birth = document.getElementById("birthDate").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const todayLabel = now.toLocaleDateString("ko-KR");
+      const timeLabel = now.toLocaleTimeString("ko-KR");
+
+      document.getElementById("completeSummary").innerHTML = `
+        <div>• <strong>날짜:</strong> ${todayLabel}</div>
+        <div>• <strong>이름:</strong> ${name}</div>
+        <div>• <strong>생년월일:</strong> ${birth}</div>
+        <div>• <strong>핸드폰 번호:</strong> ${phone}</div>
+        <div>• <strong>선택 좌석:</strong> ${selectedSeat}</div>
+        <div>• <strong>출석 시각:</strong> ${timeLabel}</div>
+      `;
+
+      document.getElementById("formArea").style.display = "none";
+      document.getElementById("completeArea").style.display = "block";
+    });
+
+    function resetPage() {
+      document.getElementById("attendanceForm").reset();
+      selectedSeat = "";
+      document.getElementById("selectedSeatLabel").textContent = "선택한 좌석: 없음";
+      document.querySelectorAll(".chair-btn").forEach((el) => el.classList.remove("selected"));
+      document.getElementById("completeArea").style.display = "none";
+      document.getElementById("formArea").style.display = "block";
+    }
+  </script>
+</body>
+</html>
