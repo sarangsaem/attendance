@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>보수교육 출석 및 좌석 선택</title>
+  <!-- QR코드 생성용 라이브러리 -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -13,50 +15,85 @@
     }
 
     body {
-      background-color: #f3f5f8;
-      color: #222;
-      padding: 24px 16px;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      padding: 20px 12px 48px;
       display: flex;
       justify-content: center;
     }
 
     .container {
       width: 100%;
-      max-width: 680px;
+      max-width: 1080px;
       background: #ffffff;
-      border-radius: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-      padding: 28px 22px;
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      padding: 24px 18px;
     }
 
-    .header {
+    /* 상단 중앙 날짜 및 상태 */
+    .top-center {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #e2e8f0;
     }
 
-    .badge {
+    .today-badge {
       display: inline-block;
-      background-color: #e8f1ff;
-      color: #1a6dff;
-      font-size: 13px;
+      background: #e0ecff;
+      color: #1d4ed8;
       font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 20px;
-      margin-bottom: 10px;
+      font-size: 13px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
     }
 
-    .header h1 {
-      font-size: 22px;
-      font-weight: 700;
-      color: #111;
+    .today-date {
+      font-size: 26px;
+      font-weight: 800;
+      color: #0f172a;
       margin-bottom: 6px;
     }
 
-    .header p {
+    .time-status {
       font-size: 14px;
-      color: #666;
+      font-weight: 600;
     }
 
+    .time-open {
+      color: #15803d;
+    }
+
+    .time-closed {
+      color: #dc2626;
+    }
+
+    .mode-switch-bar {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .small-btn {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .small-btn:hover {
+      background: #e2e8f0;
+    }
+
+    /* 입력 폼 */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -67,44 +104,46 @@
     label {
       display: block;
       font-size: 14px;
-      font-weight: 600;
-      color: #333;
+      font-weight: 700;
       margin-bottom: 6px;
+      color: #334155;
     }
 
     input {
       width: 100%;
       padding: 11px 13px;
-      border: 1px solid #d5dbe3;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
       font-size: 14px;
     }
 
     input:focus {
       outline: none;
-      border-color: #1a6dff;
-      box-shadow: 0 0 0 3px rgba(26, 109, 255, 0.15);
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
     }
 
-    .stage {
-      background: #1e293b;
-      color: #fff;
+    /* 스크린 */
+    .screen {
+      background: #0f172a;
+      color: #ffffff;
       text-align: center;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      margin-bottom: 14px;
     }
 
     .legend {
       display: flex;
       justify-content: center;
-      gap: 18px;
+      gap: 20px;
       font-size: 13px;
-      color: #555;
+      color: #475569;
       margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
     .legend span {
@@ -120,199 +159,191 @@
       display: inline-block;
     }
 
-    .box.available {
-      background: #eef2f6;
-      border: 1px solid #cbd5e1;
+    .box.avail {
+      background: #f1f5f9;
+      border: 1px solid #94a3b8;
     }
 
-    .box.selected {
-      background: #1a6dff;
+    .box.picked {
+      background: #2563eb;
     }
 
-    .seats-grid {
+    /* 좌석 3개 구역 (스크린 기준 왼쪽 / 중간 / 오른쪽) */
+    .hall-layout {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
-      margin-bottom: 22px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: start;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 20px;
     }
 
-    .seat-btn {
-      padding: 10px 4px;
-      border: 1px solid #cbd5e1;
-      background: #eef2f6;
-      color: #222;
-      border-radius: 8px;
+    @media (max-width: 860px) {
+      .hall-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .zone-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .zone-title {
+      text-align: center;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .desk-row {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+
+    .desk-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .desk-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .chairs-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .chair-btn {
+      padding: 8px 4px;
+      border: 1px solid #94a3b8;
+      background: #f1f5f9;
+      color: #0f172a;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.15s;
     }
 
-    .seat-btn:hover {
-      border-color: #1a6dff;
+    .chair-btn:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
     }
 
-    .seat-btn.selected {
-      background: #1a6dff;
-      color: #fff;
-      border-color: #1a6dff;
+    .chair-btn.selected {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
     }
 
-    .selected-display {
+    .selected-box {
       text-align: center;
-      font-size: 14px;
-      font-weight: 600;
-      color: #1e293b;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
       padding: 12px;
       border-radius: 10px;
-      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 14px;
     }
 
-    .btn-submit {
+    .submit-btn {
       width: 100%;
-      padding: 14px;
-      background-color: #1a6dff;
-      color: #fff;
-      font-size: 16px;
-      font-weight: 700;
+      padding: 15px;
+      background: #2563eb;
+      color: #ffffff;
       border: none;
-      border-radius: 10px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
       cursor: pointer;
     }
 
-    .btn-submit:hover {
-      background-color: #1458d6;
+    .submit-btn:hover:not(:disabled) {
+      background: #1d4ed8;
     }
 
-    .result-box {
+    .submit-btn:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* 완료 화면 */
+    .complete-box {
       display: none;
       text-align: center;
-      padding: 16px 0;
+      padding: 24px 12px;
     }
 
-    .summary-card {
-      background-color: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 16px;
+    .complete-card {
+      max-width: 440px;
+      margin: 18px auto 22px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px;
       text-align: left;
-      font-size: 14px;
       line-height: 1.9;
-      margin: 18px 0;
+      font-size: 14px;
     }
 
-    .btn-reset {
-      background-color: #eef2f6;
-      color: #333;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+    /* 일일 QR 생성기 모달/영역 */
+    .qr-panel {
+      display: none;
+      margin-top: 18px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    #qrcodeBox {
+      display: flex;
+      justify-content: center;
+      margin: 14px auto;
+    }
+
+    .qr-url {
+      font-size: 12px;
+      color: #475569;
+      word-break: break-all;
+      margin-top: 8px;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div id="formSection">
-      <div class="header">
-        <span class="badge">보수교육 좌석 출석부</span>
-        <h1>이름 입력 및 좌석 선택</h1>
-        <p>정보를 입력한 뒤 앉으실 좌석을 선택하고 출석을 완료해 주세요.</p>
+    <!-- 상단 중앙 오늘 날짜 -->
+    <div class="top-center">
+      <div class="today-badge">보수교육 출석부</div>
+      <div class="today-date" id="todayDateDisplay">날짜 불러오는 중...</div>
+      <div class="time-status" id="timeStatusDisplay">출석 가능 시간 확인 중...</div>
+
+      <div class="mode-switch-bar">
+        <button type="button" class="small-btn" onclick="toggleQrPanel()">오늘의 QR코드 보기/생성</button>
+        <button type="button" class="small-btn" id="bypassBtn" onclick="toggleTimeBypass()">
+          시간제한 테스트 해제: OFF
+        </button>
       </div>
 
-      <form id="attendanceForm">
-        <div class="form-grid">
-          <div>
-            <label for="userName">성명 *</label>
-            <input type="text" id="userName" placeholder="홍길동" required />
-          </div>
-          <div>
-            <label for="organization">소속 *</label>
-            <input type="text" id="organization" placeholder="예: OO병원" required />
-          </div>
-        </div>
-
-        <div class="stage">강 단 / 스 크 린</div>
-
-        <div class="legend">
-          <span><i class="box available"></i> 선택 가능</span>
-          <span><i class="box selected"></i> 내 선택 좌석</span>
-        </div>
-
-        <div class="seats-grid" id="seatsGrid"></div>
-
-        <div class="selected-display" id="selectedSeatText">선택한 좌석: 없음</div>
-
-        <button type="submit" class="btn-submit">이 좌석으로 출석 완료</button>
-      </form>
-    </div>
-
-    <div id="resultSection" class="result-box">
-      <h2>출석 및 좌석 선택 완료!</h2>
-      <div class="summary-card" id="summaryInfo"></div>
-      <button type="button" class="btn-reset" onclick="resetAll()">다시 선택하기</button>
-    </div>
-  </div>
-
-  <script>
-    const rows = ["A", "B", "C", "D", "E"];
-    const cols = 6;
-    let selectedSeat = "";
-
-    const seatsGrid = document.getElementById("seatsGrid");
-    const selectedSeatText = document.getElementById("selectedSeatText");
-
-    rows.forEach((row) => {
-      for (let c = 1; c <= cols; c++) {
-        const seatCode = `${row}${c}`;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "seat-btn";
-        btn.textContent = seatCode;
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".seat-btn").forEach((el) => el.classList.remove("selected"));
-          btn.classList.add("selected");
-          selectedSeat = seatCode;
-          selectedSeatText.textContent = `선택한 좌석: ${selectedSeat}`;
-        });
-        seatsGrid.appendChild(btn);
-      }
-    });
-
-    document.getElementById("attendanceForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!selectedSeat) {
-        alert("좌석을 먼저 선택해 주세요.");
-        return;
-      }
-
-      const name = document.getElementById("userName").value.trim();
-      const org = document.getElementById("organization").value.trim();
-      const nowTime = new Date().toLocaleTimeString("ko-KR");
-
-      document.getElementById("summaryInfo").innerHTML = `
-        <div>• <strong>성명:</strong> ${name}</div>
-        <div>• <strong>소속:</strong> ${org}</div>
-        <div>• <strong>선택 좌석:</strong> ${selectedSeat}</div>
-        <div>• <strong>출석 시각:</strong> ${nowTime}</div>
-      `;
-
-      document.getElementById("formSection").style.display = "none";
-      document.getElementById("resultSection").style.display = "block";
-    });
-
-    function resetAll() {
-      document.getElementById("attendanceForm").reset();
-      selectedSeat = "";
-      selectedSeatText.textContent = "선택한 좌석: 없음";
-      document.querySelectorAll(".seat-btn").forEach((el) => el.classList.remove("selected"));
-      document.getElementById("resultSection").style.display = "none";
-      document.getElementById("formSection").style.display = "block";
-    }
-  </script>
-</body>
-</html>
+      <!-- 매일 새 QR코드 생성 영역 -->
+      <div class="qr-panel" id="qrPanel">
+        <strong>
