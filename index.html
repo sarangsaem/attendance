@@ -3,26 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>보수교육 출석 및 좌석 선택</title>
+  <title>보수교육 실시간 출석 및 좌석 현황</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
     body { background: #f1f5f9; color: #1e293b; padding: 20px 12px 48px; display: flex; justify-content: center; }
-    .container { width: 100%; max-width: 1080px; background: #fff; border-radius: 18px; box-shadow: 0 10px 28px rgba(15,23,42,0.08); padding: 24px 18px; }
+    .container { width: 100%; max-width: 1120px; background: #fff; border-radius: 18px; box-shadow: 0 10px 28px rgba(15,23,42,0.08); padding: 24px 18px; }
     .top-center { text-align: center; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; }
     .today-badge { display: inline-block; background: #e0ecff; color: #1d4ed8; font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 999px; margin-bottom: 8px; }
     .today-date { font-size: 26px; font-weight: 800; color: #0f172a; }
-    .small-btn { margin-top: 12px; font-size: 12px; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; font-weight: 600; }
+    .count-info { margin-top: 8px; font-size: 14px; font-weight: 700; color: #2563eb; }
+    .btn-row { margin-top: 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .small-btn { font-size: 12px; padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; font-weight: 600; }
+    .small-btn.danger { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
     .qr-panel { display: none; margin-top: 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; text-align: center; }
     .qr-panel img { margin: 12px auto; display: block; width: 180px; height: 180px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }
     label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; color: #334155; }
     input { width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; }
     .screen { background: #0f172a; color: #fff; text-align: center; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; letter-spacing: 4px; margin-bottom: 14px; }
-    .legend { display: flex; justify-content: center; gap: 20px; font-size: 13px; color: #475569; margin-bottom: 16px; }
+    .legend { display: flex; justify-content: center; gap: 20px; font-size: 13px; color: #475569; margin-bottom: 16px; flex-wrap: wrap; }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .box { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
     .box.avail { background: #f1f5f9; border: 1px solid #94a3b8; }
     .box.picked { background: #2563eb; }
+    .box.taken { background: #cbd5e1; }
     .hall-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
     @media (max-width: 860px) { .hall-layout { grid-template-columns: 1fr; } }
     .zone-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
@@ -30,8 +34,10 @@
     .desk-row:last-child { margin-bottom: 0; }
     .desk-label { font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 6px; display: flex; justify-content: space-between; }
     .chairs-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .chair-btn { padding: 8px 4px; border: 1px solid #94a3b8; background: #f1f5f9; color: #0f172a; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .chair-btn { padding: 8px 4px; border: 1px solid #94a3b8; background: #f1f5f9; color: #0f172a; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; min-height: 44px; line-height: 1.25; }
     .chair-btn.selected { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .chair-btn.occupied { background: #e2e8f0; color: #334155; border-color: #cbd5e1; cursor: not-allowed; }
+    .chair-btn.occupied .occupant-name { display: block; color: #1d4ed8; font-weight: 800; font-size: 12px; margin-top: 2px; }
     .selected-box { text-align: center; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 700; margin-bottom: 14px; }
     .submit-btn { width: 100%; padding: 15px; background: #2563eb; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
     .complete-box { display: none; text-align: center; padding: 24px 12px; }
@@ -41,9 +47,14 @@
 <body>
   <div class="container">
     <div class="top-center">
-      <div class="today-badge">보수교육 출석부</div>
+      <div class="today-badge" id="modeBadge">보수교육 출석부</div>
       <div class="today-date" id="todayDateDisplay"></div>
-      <button type="button" class="small-btn" onclick="toggleQr()">오늘의 QR코드 보기/생성</button>
+      <div class="count-info" id="seatCountInfo">실시간 좌석 현황 불러오는 중...</div>
+      <div class="btn-row">
+        <button type="button" class="small-btn" onclick="toggleQr()">오늘의 QR코드 보기</button>
+        <button type="button" class="small-btn" onclick="toggleAdminView()" id="adminSwitchBtn">메인 컴퓨터 현황판 모드</button>
+        <button type="button" class="small-btn danger" id="clearDayBtn" style="display:none;" onclick="clearTodaySeats()">오늘 좌석 전체 초기화</button>
+      </div>
       <div class="qr-panel" id="qrPanel">
         <strong>오늘 날짜 전용 출석 QR코드</strong>
         <img id="qrImg" alt="오늘의 QR코드" />
@@ -53,7 +64,7 @@
 
     <div id="formArea">
       <form id="attendanceForm">
-        <div class="form-grid">
+        <div class="form-grid" id="userInputFields">
           <div><label for="userName">이름 *</label><input type="text" id="userName" placeholder="홍길동" required /></div>
           <div><label for="birthDate">생년월일 *</label><input type="text" id="birthDate" placeholder="예: 19900101" required /></div>
           <div><label for="phone">핸드폰 번호 *</label><input type="tel" id="phone" placeholder="010-1234-5678" required /></div>
@@ -63,6 +74,7 @@
         <div class="legend">
           <span><i class="box avail"></i> 선택 가능</span>
           <span><i class="box picked"></i> 내 선택 좌석</span>
+          <span><i class="box taken"></i> 출석 완료(선택 불가)</span>
         </div>
 
         <div class="hall-layout">
@@ -71,55 +83,99 @@
           <div class="zone-card"><div id="rightZone"></div></div>
         </div>
 
-        <div class="selected-box" id="selectedSeatLabel">선택한 좌석: 없음</div>
-        <button type="submit" class="submit-btn">출석 완료</button>
+        <div id="submitSection">
+          <div class="selected-box" id="selectedSeatLabel">선택한 좌석: 없음</div>
+          <button type="submit" class="submit-btn">출석 완료</button>
+        </div>
       </form>
     </div>
 
     <div class="complete-box" id="completeArea">
       <h2 style="color:#15803d; font-size:22px;">출석 완료되었습니다!</h2>
       <div class="complete-card" id="completeSummary"></div>
-      <button type="button" class="small-btn" style="padding:10px 18px; font-size:14px;" onclick="resetPage()">다시 입력하기</button>
+      <button type="button" class="small-btn" style="padding:10px 18px; font-size:14px;" onclick="resetPage()">좌석 배치도 다시 보기</button>
     </div>
   </div>
 
   <script>
-    let selectedSeat = "";
+    // ★ 1단계에서 복사한 본인의 Firebase Realtime Database 주소를 아래 따옴표 안에 넣으세요!
+    const FIREBASE_DB_URL = "https://여기에-본인주소-입력.firebaseio.com";
+
     const now = new Date();
+    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, "0"), d = String(now.getDate()).padStart(2, "0");
+    const todayKey = `${y}-${m}-${d}`;
+    const params = new URLSearchParams(location.search);
+    let isAdminMode = params.get("admin") === "1";
+    let selectedSeatId = "";
+    let occupiedMap = {};
+
     document.getElementById("todayDateDisplay").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+
+    // 이름 마스킹 함수: 강호진 -> 강*진, 김민석 -> 김*석
+    function maskName(name) {
+      const clean = (name || "").trim();
+      if (clean.length <= 1) return clean;
+      if (clean.length === 2) return clean[0] + "*";
+      return clean[0] + "*".repeat(clean.length - 2) + clean[clean.length - 1];
+    }
+
+    function applyModeUI() {
+      document.getElementById("userInputFields").style.display = isAdminMode ? "none" : "grid";
+      document.getElementById("submitSection").style.display = isAdminMode ? "none" : "block";
+      document.getElementById("clearDayBtn").style.display = isAdminMode ? "inline-block" : "none";
+      document.getElementById("modeBadge").textContent = isAdminMode ? "메인 컴퓨터 실시간 출석 현황판" : "보수교육 출석부";
+      document.getElementById("adminSwitchBtn").textContent = isAdminMode ? "일반 신청 화면으로 전환" : "메인 컴퓨터 현황판 모드";
+    }
+
+    function toggleAdminView() {
+      isAdminMode = !isAdminMode;
+      applyModeUI();
+      renderAllSeats();
+    }
 
     function toggleQr() {
       const panel = document.getElementById("qrPanel");
       const show = panel.style.display !== "block";
       panel.style.display = show ? "block" : "none";
       if (show) {
-        const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, "0"), d = String(now.getDate()).padStart(2, "0");
-        const dateStr = `${y}-${m}-${d}`;
-        const url = `${location.origin}${location.pathname}?date=${dateStr}`;
+        const url = `${location.origin}${location.pathname}?date=${todayKey}`;
         document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
         document.getElementById("qrUrlText").textContent = url;
       }
     }
 
-    function renderZone(id, prefix, count) {
+    function renderZone(id, prefix, engPrefix, count) {
       const el = document.getElementById(id);
-      for (let d = 1; d <= count; d++) {
+      el.innerHTML = "";
+      for (let desk = 1; desk <= count; desk++) {
         const row = document.createElement("div");
         row.className = "desk-row";
-        row.innerHTML = `<div class="desk-label"><span>책상 ${d}</span><span>의자 3석</span></div>`;
+        row.innerHTML = `<div class="desk-label"><span>책상 ${desk}</span><span>의자 3석</span></div>`;
         const chairs = document.createElement("div");
         chairs.className = "chairs-row";
         for (let c = 1; c <= 3; c++) {
-          const code = `${prefix}-책상${d}-${c}번`;
+          const seatId = `${engPrefix}_${desk}_${c}`;
+          const seatLabel = `${prefix}-책상${desk}-${c}번`;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "chair-btn";
-          btn.textContent = `${d}-${c}석`;
+          btn.dataset.seatId = seatId;
+          btn.dataset.seatLabel = seatLabel;
+          btn.dataset.shortLabel = `${desk}-${c}석`;
+          btn.textContent = `${desk}-${c}석`;
+
           btn.onclick = () => {
+            if (occupiedMap[seatId]) {
+              if (isAdminMode && confirm(`${seatLabel} (${occupiedMap[seatId].maskedName}) 좌석을 취소(비우기) 하시겠습니까?`)) {
+                cancelSeat(seatId);
+              }
+              return;
+            }
+            if (isAdminMode) return;
             document.querySelectorAll(".chair-btn").forEach(b => b.classList.remove("selected"));
             btn.classList.add("selected");
-            selectedSeat = code;
-            document.getElementById("selectedSeatLabel").textContent = `선택한 좌석: ${selectedSeat}`;
+            selectedSeatId = seatId;
+            document.getElementById("selectedSeatLabel").textContent = `선택한 좌석: ${seatLabel}`;
           };
           chairs.appendChild(btn);
         }
@@ -128,20 +184,117 @@
       }
     }
 
-    renderZone("leftZone", "좌측", 7);
-    renderZone("centerZone", "중간", 8);
-    renderZone("rightZone", "우측", 8);
+    function renderAllSeats() {
+      const buttons = document.querySelectorAll(".chair-btn");
+      let takenCount = 0;
 
-    document.getElementById("attendanceForm").onsubmit = (e) => {
+      buttons.forEach(btn => {
+        const id = btn.dataset.seatId;
+        const info = occupiedMap[id];
+        if (info) {
+          takenCount++;
+          btn.classList.remove("selected");
+          btn.classList.add("occupied");
+          btn.innerHTML = `${btn.dataset.shortLabel}<span class="occupant-name">${info.maskedName}</span>`;
+          if (selectedSeatId === id) {
+            selectedSeatId = "";
+            document.getElementById("selectedSeatLabel").textContent = "선택한 좌석: 없음 (방금 마감됨)";
+          }
+        } else {
+          btn.classList.remove("occupied");
+          btn.textContent = btn.dataset.shortLabel;
+          if (selectedSeatId === id) btn.classList.add("selected");
+        }
+      });
+
+      document.getElementById("seatCountInfo").textContent = `출석 완료: ${takenCount}명 / 전체 69석`;
+    }
+
+    // Firebase 실시간 동기화 (1.5초 간격 자동 갱신)
+    async function syncSeats() {
+      if (FIREBASE_DB_URL.includes("여기에-본인주소")) {
+        document.getElementById("seatCountInfo").textContent = "※ 코드 상단의 FIREBASE_DB_URL 주소를 입력해 주세요.";
+        return;
+      }
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/seats/${todayKey}.json`);
+        const data = await res.json();
+        occupiedMap = data || {};
+        renderAllSeats();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function cancelSeat(seatId) {
+      await fetch(`${FIREBASE_DB_URL}/seats/${todayKey}/${seatId}.json`, { method: "DELETE" });
+      await syncSeats();
+    }
+
+    async function clearTodaySeats() {
+      if (!confirm("오늘 등록된 모든 좌석 출석 기록을 초기화할까요?")) return;
+      await fetch(`${FIREBASE_DB_URL}/seats/${todayKey}.json`, { method: "DELETE" });
+      await syncSeats();
+    }
+
+    renderZone("leftZone", "좌측", "L", 7);
+    renderZone("centerZone", "중간", "C", 8);
+    renderZone("rightZone", "우측", "R", 8);
+    applyModeUI();
+    syncSeats();
+    setInterval(syncSeats, 1500);
+
+    document.getElementById("attendanceForm").onsubmit = async (e) => {
       e.preventDefault();
-      if (!selectedSeat) { alert("좌석을 먼저 선택해 주세요."); return; }
+      if (FIREBASE_DB_URL.includes("여기에-본인주소")) {
+        alert("먼저 Firebase 주소를 코드에 입력해 주세요.");
+        return;
+      }
+      if (!selectedSeatId) {
+        alert("좌석을 먼저 선택해 주세요.");
+        return;
+      }
+
+      // 제출 직전 중복 여부 재확인
+      const checkRes = await fetch(`${FIREBASE_DB_URL}/seats/${todayKey}/${selectedSeatId}.json`);
+      const existing = await checkRes.json();
+      if (existing) {
+        alert("방금 다른 사람이 먼저 선택한 좌석입니다. 다른 자리를 선택해 주세요.");
+        await syncSeats();
+        return;
+      }
+
+      const rawName = document.getElementById("userName").value.trim();
+      const masked = maskName(rawName);
+      const birth = document.getElementById("birthDate").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const timeStr = new Date().toLocaleTimeString("ko-KR");
+      const seatLabel = document.querySelector(`[data-seat-id="${selectedSeatId}"]`).dataset.seatLabel;
+
+      const payload = {
+        name: rawName,
+        maskedName: masked,
+        birthDate: birth,
+        phone: phone,
+        seatLabel: seatLabel,
+        time: timeStr
+      };
+
+      await fetch(`${FIREBASE_DB_URL}/seats/${todayKey}/${selectedSeatId}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      await syncSeats();
+
       document.getElementById("completeSummary").innerHTML = `
         <div>• <strong>날짜:</strong> ${new Date().toLocaleDateString("ko-KR")}</div>
-        <div>• <strong>이름:</strong> ${document.getElementById("userName").value.trim()}</div>
-        <div>• <strong>생년월일:</strong> ${document.getElementById("birthDate").value.trim()}</div>
-        <div>• <strong>핸드폰 번호:</strong> ${document.getElementById("phone").value.trim()}</div>
-        <div>• <strong>선택 좌석:</strong> ${selectedSeat}</div>
-        <div>• <strong>출석 시각:</strong> ${new Date().toLocaleTimeString("ko-KR")}</div>
+        <div>• <strong>이름:</strong> ${rawName} (현황판 표시: ${masked})</div>
+        <div>• <strong>생년월일:</strong> ${birth}</div>
+        <div>• <strong>핸드폰 번호:</strong> ${phone}</div>
+        <div>• <strong>선택 좌석:</strong> ${seatLabel}</div>
+        <div>• <strong>출석 시각:</strong> ${timeStr}</div>
       `;
       document.getElementById("formArea").style.display = "none";
       document.getElementById("completeArea").style.display = "block";
@@ -149,11 +302,11 @@
 
     function resetPage() {
       document.getElementById("attendanceForm").reset();
-      selectedSeat = "";
+      selectedSeatId = "";
       document.getElementById("selectedSeatLabel").textContent = "선택한 좌석: 없음";
-      document.querySelectorAll(".chair-btn").forEach(b => b.classList.remove("selected"));
       document.getElementById("completeArea").style.display = "none";
       document.getElementById("formArea").style.display = "block";
+      syncSeats();
     }
   </script>
 </body>
